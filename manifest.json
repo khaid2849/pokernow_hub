@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "My PokerNow Odds",
+  "version": "0.1.0",
+  "permissions": ["storage"],
+  "content_scripts": [
+    {
+      "matches": ["https://www.pokernow.com/games/*", "https://www.pokernow.club/games/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
