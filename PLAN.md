@@ -90,7 +90,10 @@ Content script khớp `https://www.pokernow.com/games/*` và `https://www.pokern
 | Stack | `.table-player-stack .normal-value` | [OK] |
 | Cược hiện tại | `.table-player-bet-value .normal-value`; check thì thẻ có class `check` và chữ `check` | [OK] |
 | Người đang đến lượt | `.decision-current` trên `.table-player` | [OK] |
-| Đã fold / vắng mặt | class `fold` / `offline` trên `.table-player` | [NGUỒN] |
+| Đã fold | class `fold` trên `.table-player`, bài bị gỡ khỏi trang hoặc ẩn bằng `hide` | [OK] |
+| Vắng mặt | class `offline` trên `.table-player` | [NGUỒN] |
+| All-in | `.table-player-stack` ghi `All In` | [OK] |
+| Thắng ván | class `winner` trên `.table-player`, stack dạng `640 +930`, pot về 0 | [OK] |
 | Pot chưa gồm cược vòng này | `.table-pot-size .main-value .normal-value` | [OK] |
 | Pot tổng | `.table-pot-size .add-on-container .normal-value` | [OK] |
 | Bài của mình | `.you-player .table-player-cards .card-container.flipped` | [OK] |
@@ -110,11 +113,13 @@ Content script khớp `https://www.pokernow.com/games/*` và `https://www.pokern
 - **`card-s` là chất bích, `card-s-K` là quân K.** [OK] Vì vậy đọc từ `.value` và `.sub-suit`, không đọc từ tên class.
 - Quân 10 có thể ghi `10` hoặc `T`: nhận cả hai.
 - **Run it twice:** bài chung có thể có hai bộ; `.table-cards` có class `run-1` khi chạy một lần [OK]. Số lá không phải 0, 3, 4, 5 hoặc có lá trùng thì không tính xác suất. [CẦN KIỂM]
+- **Flop ra úp rồi lật từng lá** trong khoảng nửa giây. [OK] Lúc đó không được coi là preflop: hiện `Đang lật bài chung`.
 - `.table` có thể xuất hiện muộn hoặc bị render lại: chờ bằng `MutationObserver`, gắn lại khi node bị thay. Gộp các thay đổi trong một frame thành một lần đọc.
 
 ### 3.3 Kiểu dữ liệu
 ```ts
 interface TableState {           // src/core/table.ts
+  phase: 'playing' | 'dealing' | 'over'; // đang chơi, đang lật flop, đã có người thắng
   gameType: string | null;
   potMain: number | null;      // chưa gồm cược vòng này
   potTotal: number | null;     // chỉ để tự kiểm tra
@@ -177,13 +182,13 @@ Chỉ dùng bài của mình và bài chung, không liên quan tới đối th�
 │ vs 1 đối thủ, bài ngẫu nhiên        │
 │ Cần 25% để call 50 vào pot 150      │
 ├─ Khi ra đủ 5 lá ────────────────────┤
-│ Thùng 35,0%                         │
-│ Đôi 33,3%                           │
-│ Mậu thầu 23,3%                      │
-│ Hai đôi 7,2% · Sám cô 1,2%          │
+│ Flush 35,0%                         │
+│ Pair 33,3%                          │
+│ High Card 23,3%                     │
+│ Two Pair 7,2% · Three of a Kind 1,2%│
 ├─ Lá kế tiếp giúp lên bài ───────────┤
-│ Thùng: 9 lá · 19,1%                 │
-│ Đôi: 14 lá · 29,8%             [Ẩn] │
+│ Flush: 9 lá · 19,1%                 │
+│ Pair: 14 lá · 29,8%            [Ẩn] │
 └─────────────────────────────────────┘
 ```
 Ví dụ trên: `Ah Kh`, flop `2h 7h 9c`, 1 đối thủ.
@@ -216,7 +221,7 @@ Lưu vào `test/fixtures/recon/`. File có tên người chơi và bài của m�
 
 Có file 1 và 2 là bắt đầu được Giai đoạn 1.
 
-**Tiến độ:** đã có file 1 và 2. Còn thiếu all-in, trả tiền thắng, hiển thị theo BB, run it twice; lấy thêm trước Giai đoạn 3.
+**Tiến độ:** đã có preflop, flop, fold, all-in, trả tiền thắng. Còn thiếu hiển thị theo BB và run it twice.
 
 **Xong khi:** các mục [NGUỒN] và [CẦN KIỂM] ở mục 3 được cập nhật theo file thật. Mục nào chưa có file thì giữ nguyên nhãn.
 
@@ -238,12 +243,13 @@ Có file 1 và 2 là bắt đầu được Giai đoạn 1.
 - **Xong khi:** đạt test 7.2, 7.3 và 7.4; mỗi khối tính không quá 50 ms.
 
 ### Giai đoạn 3: Chơi thử
-**Trạng thái:** công cụ ghi và phát lại đã xong; chờ bản ghi từ bàn thật.
+**Trạng thái:** đã sửa các lỗi từ bản ghi đầu tiên; chờ người dùng chơi thử bản mới.
 
 - Người dùng dán `scripts/recon.js` vào Console một lần, chơi khoảng 50 ván, `Alt+M` khi panel sai, `reconSave()` để lưu vào `test/fixtures/recon/`.
 - `npm run replay -- <file>` chạy bản ghi qua đúng code của extension và liệt kê chỗ đáng ngờ. Sửa lỗi, lưu trạng thái liên quan thành fixture bằng `--fixture`.
 - Cần có trong bản ghi: fold ở bàn từ 3 người, all-in, trả tiền thắng. Nếu gặp thì thêm run it twice và hiển thị theo BB.
-- `Zehmosu/PokerNow` dùng class `fold` và chữ `All In`, khớp cách đang đọc, nhưng vẫn là [NGUỒN].
+- Bản ghi đầu tiên (1.000 trạng thái, 01/01/2027): call đúng 11/11 lần, số đối thủ đúng 671/671 trạng thái, không lần nào lệch pot. Tìm ra và đã sửa: flop đang lật bị coi là preflop; hết ván vẫn hiện pot 0.
+- Chưa gặp: run it twice, hiển thị theo BB, người vắng mặt.
 - **Xong khi:** không còn lỗi sai pot, call hoặc bài đã biết.
 
 ---

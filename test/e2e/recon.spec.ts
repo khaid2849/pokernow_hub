@@ -16,6 +16,7 @@ test('records each table state once, without names, and replays it', async ({ pa
   await page.keyboard.press('Alt+m');
   // Only the clock moves: not a new state.
   await page.locator('.time-bank').evaluate(e => { (e as HTMLElement).style.width = '1%'; e.classList.add('x'); e.classList.remove('x'); });
+  await page.locator('.game-infos').evaluate(e => e.insertAdjacentHTML('beforeend', '<p class="next-blind-counter">in 03:19</p>'));
   await settle();
   await page.locator('.main-value .normal-value').evaluate(e => { e.textContent = '999'; });
   await settle();

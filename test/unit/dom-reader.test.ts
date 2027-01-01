@@ -19,7 +19,7 @@ test.each([
 test('reads the preflop page', () => {
   load('preflop');
   expect(read()).toEqual({
-    gameType: 'NLH', potMain: 0, potTotal: 40, bigBlind: 20, board: [], heroCards: ['5c', '7c'],
+    phase: 'playing', gameType: 'NLH', potMain: 0, potTotal: 40, bigBlind: 20, board: [], heroCards: ['5c', '7c'],
     players: [
       { stack: 980, bet: 20, isHero: true, inHand: true, isTurn: true, allIn: false },
       { stack: 980, bet: 20, isHero: false, inHand: true, isTurn: false, allIn: false },
@@ -29,7 +29,7 @@ test('reads the preflop page', () => {
 
 test('reads the flop page, with a check counted as a zero bet', () => {
   expect(read()).toEqual({
-    gameType: 'NLH', potMain: 40, potTotal: 60, bigBlind: 20, board: ['Ks', '6s', '9d'], heroCards: ['5c', '7c'],
+    phase: 'playing', gameType: 'NLH', potMain: 40, potTotal: 60, bigBlind: 20, board: ['Ks', '6s', '9d'], heroCards: ['5c', '7c'],
     players: [
       { stack: 980, bet: 0, isHero: true, inHand: true, isTurn: true, allIn: false },
       { stack: 960, bet: 20, isHero: false, inHand: true, isTurn: false, allIn: false },
@@ -87,4 +87,39 @@ test('rejects a board with a repeated card', () => {
 test('rejects a board with an impossible number of cards', () => {
   el('.table-cards .card-container').remove();
   expect(read().board).toBeNull();
+});
+
+// States recorded at a real table
+test('a flop that is still face down is not mistaken for preflop', () => {
+  load('flop-dealing');
+  expect(read()).toMatchObject({ phase: 'dealing', board: null });
+});
+
+test('a face-down turn card keeps the flop playable', () => {
+  const card = el('.table-cards .card-container').cloneNode(true) as Element;
+  card.classList.remove('flipped');
+  el('.table-cards').append(card);
+  expect(read()).toMatchObject({ phase: 'playing', board: ['Ks', '6s', '9d'] });
+});
+
+test('a hand with a winner is over', () => {
+  load('hand-won');
+  expect(read().phase).toBe('over');
+});
+
+test('reads hero all-in against two players, three others folded', () => {
+  load('hero-all-in');
+  const { players } = read();
+  expect(players.find(p => p.isHero)).toMatchObject({ stack: 0, bet: 640, allIn: true, inHand: true });
+  expect(players.filter(p => !p.isHero && p.inHand)).toHaveLength(2);
+  expect(players.filter(p => !p.inHand)).toHaveLength(3);
+});
+
+test('reads an opponent all-in for less than the big blind on the flop', () => {
+  load('facing-all-in');
+  const { players, potMain, potTotal } = read();
+  expect([potMain, potTotal]).toEqual([300, 330]);
+  expect(players.filter(p => !p.isHero && p.inHand)).toEqual([
+    { stack: 0, bet: 30, isHero: false, inHand: true, isTurn: false, allIn: true },
+  ]);
 });

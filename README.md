@@ -10,14 +10,14 @@ vs 1 đối thủ, bài ngẫu nhiên
 Cần 25,0% để call 20 vào pot 60
 
 Khi ra đủ 5 lá
-  Đôi 42,7%
-  Mậu thầu 29,6%
-  Sảnh 17,9%
-  Hai đôi 8,3% · Sám cô 1,4%
+  Pair 42,7%
+  High Card 29,6%
+  Straight 17,9%
+  Two Pair 8,3% · Three of a Kind 1,4%
 
 Lá kế tiếp giúp lên bài
-  Sảnh: 4 lá · 8,5%
-  Đôi: 15 lá · 31,9%
+  Straight: 4 lá · 8,5%
+  Pair: 15 lá · 31,9%
 ```
 
 - **Thắng / Hòa:** mô phỏng 10.000 lượt, coi bài đối thủ là ngẫu nhiên. Người cược hoặc raise thường có bài tốt hơn thế, nên khả năng thắng thực tế thường **thấp hơn**.
@@ -34,9 +34,9 @@ Lá kế tiếp giúp lên bài
 | Pot odds, tính cả trường hợp stack ngắn và số lẻ | Đã có |
 | Khả năng ra từng loại bài, lá giúp lên bài | Đã có |
 | Khả năng thắng trước bài ngẫu nhiên | Đã có |
-| Chơi thử khoảng 50 ván trên trang thật | Chưa làm |
+| Chơi thử trên trang thật | Đang làm |
 
-Đã kiểm tra với HTML lấy từ bàn thật ở preflop và flop. Fold, all-in, run it twice và hiển thị theo BB chưa được đối chiếu với trang thật.
+Đã kiểm tra với bản ghi 1.000 trạng thái từ bàn thật, gồm fold, all-in và trả tiền thắng. Run it twice và hiển thị theo BB chưa được đối chiếu với trang thật.
 
 Extension không đoán bài hay cách chơi của đối thủ, không tự bấm nút và không gửi dữ liệu ra ngoài. Nó chỉ lưu vị trí và trạng thái ẩn/hiện của panel.
 

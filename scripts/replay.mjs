@@ -53,7 +53,7 @@ if (values.show !== undefined) {
 }
 
 function report() {
-  const KNOWN = /^(table-player(-\d+)?|you-player|decision-current|fold)$/;
+  const KNOWN = /^(table-player(-\d+)?|you-player|decision-current|fold|winner)$/;
   const groups = new Map();
   const add = (title, index, text) => {
     if (!groups.has(title)) groups.set(title, []);
@@ -65,12 +65,11 @@ function report() {
     if (snapshot.marked) add('Người chơi đánh dấu là sai', i, text);
     if (text.startsWith('Không đọc được')) add('Không đọc được dữ liệu', i, text);
     if (text.startsWith('≈')) add('Hai số pot không khớp', i, text);
-    if (hero?.inHand && !state.heroCards) add('Không đọc được bài của mình', i, text);
-    if (hero?.inHand && !state.board) add('Bài chung bất thường', i, text);
+    if (hero?.inHand && state.phase === 'playing' && !state.heroCards) add('Không đọc được bài của mình', i, text);
+    if (hero?.inHand && state.phase === 'playing' && !state.board) add('Bài chung bất thường', i, text);
     for (const player of document.querySelectorAll('.table-player')) {
       for (const name of player.classList) if (!KNOWN.test(name)) add(`Class chưa biết trên người chơi: ${name}`, i, text);
     }
-    if (state?.players.some(p => p.allIn)) add('Có người all-in (kiểm tra lại)', i, text);
   });
   console.log(`${snapshots.length} trạng thái`);
   for (const [title, lines] of groups) {

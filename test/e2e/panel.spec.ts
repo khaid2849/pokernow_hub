@@ -98,13 +98,13 @@ test('shows probabilities and updates them when a board card comes', async ({ pa
   await expect(panel(page)).toContainText('vs 1 đối thủ, bài ngẫu nhiên');
   await expect(panel(page)).toContainText(/Thắng \d+% · Hòa/);
   // 5c 7c on Ks 6s 9d: the four eights make a straight
-  await expect(panel(page).getByText('Sảnh: 4 lá · 8,5%')).toHaveAttribute('title', '8♣ 8♦ 8♥ 8♠');
+  await expect(panel(page).getByText('Straight: 4 lá · 8,5%')).toHaveAttribute('title', '8♣ 8♦ 8♥ 8♠');
   await page.locator('.table-cards').evaluate(board => {
     const card = board.querySelector('.card-container')!.cloneNode(true) as Element;
     card.querySelector('.value')!.textContent = '8';
     board.append(card);
   });
-  await expect(panel(page)).toContainText('Sảnh 100,0%');
+  await expect(panel(page)).toContainText('Straight 100,0%');
   await show(page, 'preflop');
   await expect(panel(page)).not.toContainText('Lá kế tiếp');
 });

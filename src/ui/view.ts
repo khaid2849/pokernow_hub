@@ -12,7 +12,8 @@ export function describeTable(table: TableState | null): string {
   if (!isHoldem(table)) return "Chỉ hỗ trợ No Limit Hold'em";
   const hero = table.players.find(p => p.isHero);
   if (!hero) return 'Bạn chưa ngồi vào bàn';
-  if (!hero.inHand) return 'Đang chờ ván mới';
+  if (!hero.inHand || table.phase === 'over') return 'Đang chờ ván mới';
+  if (table.phase === 'dealing') return 'Đang lật bài chung';
 
   const { potMain, potTotal, bigBlind } = table;
   const preflop = table.board?.length === 0;
@@ -47,7 +48,7 @@ export function describeTable(table: TableState | null): string {
 export interface Row { text: string; tooltip?: string }
 export interface Section { heading?: Row; rows: Row[] }
 
-const HAND_NAMES = ['Mậu thầu', 'Đôi', 'Hai đôi', 'Sám cô', 'Sảnh', 'Thùng', 'Cù lũ', 'Tứ quý', 'Thùng phá sảnh'];
+const HAND_NAMES = ['High Card', 'Pair', 'Two Pair', 'Three of a Kind', 'Straight', 'Flush', 'Full House', 'Four of a Kind', 'Straight Flush'];
 const SUIT_SYMBOLS = { c: '♣', d: '♦', h: '♥', s: '♠' };
 const WIN_TOOLTIP = 'Coi bài đối thủ là ngẫu nhiên. Người cược hoặc raise thường có bài tốt hơn, '
   + 'nên khả năng thắng thực tế thường thấp hơn số này.';
@@ -56,6 +57,8 @@ const OUTS_TOOLTIP = 'Lên loại bài không chắc là thắng. Ví dụ bài 
 const OWN_ROW = 0.1;
 
 const isHoldem = (table: TableState) => table.gameType === null || table.gameType === 'NLH';
+const isPlaying = (table: TableState) =>
+  table.phase === 'playing' && isHoldem(table) && table.players.some(p => p.isHero && p.inHand);
 const cardName = (card: Card) => `${card[0] === 'T' ? '10' : card[0]}${SUIT_SYMBOLS[card[1] as Suit]}`;
 const smallPercent = (value: number) => (value < 0.001 ? '<0,1%' : percent(value));
 
@@ -69,7 +72,7 @@ function roughPercent(value: number): string {
 
 /** What to analyse, or `null` when hero has no hand to analyse. */
 export function spotOf(table: TableState | null): Spot | null {
-  if (!table || !isHoldem(table) || !table.players.some(p => p.isHero && p.inHand)) return null;
+  if (!table || !isPlaying(table)) return null;
   const opponents = table.players.filter(p => !p.isHero && p.inHand).length;
   const { heroCards: hero, board } = table;
   return hero && board && opponents > 0 ? { hero, board, opponents } : null;
@@ -78,7 +81,7 @@ export function spotOf(table: TableState | null): Spot | null {
 export function describePanel(table: TableState | null, analysis: Analysis | null): Section[] {
   const status: Row = { text: describeTable(table) };
   if (!analysis) {
-    const playing = table && isHoldem(table) && table.players.some(p => p.isHero && p.inHand);
+    const playing = table && isPlaying(table);
     if (playing && !table.heroCards) return [{ rows: [{ text: 'Không đọc được bài của bạn' }, status] }];
     if (playing && !table.board) return [{ rows: [{ text: 'Không tính xác suất: bài chung bất thường' }, status] }];
     return [{ rows: [status] }];

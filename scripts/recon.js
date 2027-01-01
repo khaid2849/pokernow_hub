@@ -5,6 +5,8 @@
 (() => {
   if (window.reconSave) return console.warn('Đang ghi rồi. Gõ reconSave() để lưu.');
   const MAX_SNAPSHOTS = 1000;
+  // Clocks would create a new state every second; the rest is private or irrelevant.
+  const NOISE = 'img, svg, .emoji-container, .time-bank, .normal-time, .next-blind-counter, .table-player-chat-message';
   const names = new Map();
   let snapshots = [];
   let last = '';
@@ -13,7 +15,7 @@
   const clean = selector => {
     const node = document.querySelector(selector)?.cloneNode(true);
     if (!node) return null;
-    for (const e of node.querySelectorAll('img, svg, .emoji-container, .time-bank, .normal-time')) e.remove();
+    for (const e of node.querySelectorAll(NOISE)) e.remove();
     for (const e of node.querySelectorAll('.table-player-name, .owner-table-name')) {
       const name = e.textContent.trim();
       if (!names.has(name)) names.set(name, `Player ${names.size + 1}`);

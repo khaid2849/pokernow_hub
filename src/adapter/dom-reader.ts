@@ -14,10 +14,15 @@ export function readTable(root: ParentNode): TableState | null {
 
   const hero = table.querySelector(`.${CLASSES.hero}`);
   const heroCards = hero ? readCards(hero.querySelectorAll(`${SELECTORS.playerCard}.${CLASSES.faceUp}`)) : null;
-  const board = readCards(table.querySelectorAll(SELECTORS.boardCard));
+  const boardCards = [...table.querySelectorAll(SELECTORS.boardCard)];
+  const faceUp = boardCards.filter(card => card.classList.contains(CLASSES.faceUp));
+  // The flop arrives face down and is turned over card by card.
+  const dealing = boardCards.length > faceUp.length && faceUp.length < 3;
+  const board = dealing ? null : readCards(faceUp);
   const bigBlind = root.querySelectorAll(SELECTORS.blinds)[1];
 
   return {
+    phase: table.querySelector(SELECTORS.winner) ? 'over' : dealing ? 'dealing' : 'playing',
     gameType: root.querySelector(SELECTORS.gameType)?.textContent?.trim() || null,
     potMain: readAmount(table.querySelector(SELECTORS.potMain)),
     potTotal: readAmount(table.querySelector(SELECTORS.potTotal)),

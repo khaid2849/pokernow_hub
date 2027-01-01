@@ -8,7 +8,7 @@ import { cards } from './helpers';
 const seat = (over: Partial<SeatState>): SeatState =>
   ({ stack: 980, bet: 0, isHero: false, inHand: true, isTurn: false, allIn: false, ...over });
 const table = (over: Partial<TableState> = {}, hero: Partial<SeatState> = {}, villain: Partial<SeatState> = {}): TableState => ({
-  gameType: 'NLH', potMain: 40, potTotal: 60, bigBlind: 20, board: ['Ks', '6s', '9d'], heroCards: ['5c', '7c'],
+  phase: 'playing', gameType: 'NLH', potMain: 40, potTotal: 60, bigBlind: 20, board: ['Ks', '6s', '9d'], heroCards: ['5c', '7c'],
   players: [seat({ isHero: true, ...hero }), seat({ bet: 20, ...villain })], ...over,
 });
 
@@ -48,6 +48,8 @@ test.each([
   ['Đang chờ bàn chơi', null],
   ['Bạn chưa ngồi vào bàn', table({ players: [seat({})] })],
   ['Đang chờ ván mới', table({}, { inHand: false })],
+  ['Đang chờ ván mới', table({ phase: 'over' })],
+  ['Đang lật bài chung', table({ phase: 'dealing', board: null })],
   ['Chỉ hỗ trợ No Limit Hold\'em', table({ gameType: 'PLO' })],
 ])('shows %j', (text, state) => {
   expect(describeTable(state)).toBe(text);
@@ -76,6 +78,8 @@ test.each([
   ['hero folded', table({}, { inHand: false })],
   ['hero cards are unreadable', table({ heroCards: null })],
   ['the board is abnormal', table({ board: null })],
+  ['the flop is being dealt', table({ phase: 'dealing', board: null })],
+  ['the hand is over', table({ phase: 'over' })],
   ['the game is not hold\'em', table({ gameType: 'PLO' })],
   ['every opponent folded', table({}, {}, { inHand: false })],
 ])('there is no spot when %s', (_, state) => {
@@ -87,8 +91,8 @@ test('describes the flop like the example in PLAN.md', () => {
   const sections = describePanel(table({ heroCards: cards('Ah Kh'), board: cards('2h 7h 9c') }), a);
   expect(text(sections)).toEqual([
     ['Thắng 70% · Hòa 1%', 'vs 1 đối thủ, bài ngẫu nhiên', 'Cần 25,0% để call 20 vào pot 60'],
-    ['# Khi ra đủ 5 lá', 'Thùng 35,0%', 'Đôi 33,3%', 'Mậu thầu 23,3%', 'Hai đôi 7,2% · Sám cô 1,2%'],
-    ['# Lá kế tiếp giúp lên bài', 'Thùng: 9 lá · 19,1%', 'Đôi: 14 lá · 29,8%'],
+    ['# Khi ra đủ 5 lá', 'Flush 35,0%', 'Pair 33,3%', 'High Card 23,3%', 'Two Pair 7,2% · Three of a Kind 1,2%'],
+    ['# Lá kế tiếp giúp lên bài', 'Flush: 9 lá · 19,1%', 'Pair: 14 lá · 29,8%'],
   ]);
   expect(sections[2]!.rows[0]!.tooltip).toBe('3♥ 4♥ 5♥ 6♥ 8♥ 9♥ 10♥ J♥ Q♥');
   expect(sections[0]!.rows[0]!.tooltip).toContain('ngẫu nhiên');
@@ -102,12 +106,12 @@ test('lists the helping cards in the tooltip', () => {
 test('keeps tiny chances visible before the flop and has no next-card section', () => {
   const sections = text(describePanel(table({ board: [] }), analysis('As Ah', '')));
   expect(sections).toHaveLength(2);
-  expect(sections[1]!.at(-1)).toBe('Cù lũ 8,6% · Thùng 2,0% · Sảnh 1,2% · Tứ quý 0,8% · Thùng phá sảnh <0,1%');
+  expect(sections[1]!.at(-1)).toBe('Full House 8,6% · Flush 2,0% · Straight 1,2% · Four of a Kind 0,8% · Straight Flush <0,1%');
 });
 
 test('shows only the made hand on the river', () => {
   const sections = text(describePanel(table(), analysis('Ah Kh', '2h 7h 9c 3s Kd')));
-  expect(sections.slice(1)).toEqual([['# Bài của bạn', 'Đôi']]);
+  expect(sections.slice(1)).toEqual([['# Bài của bạn', 'Pair']]);
 });
 
 test('says so when no card improves the hand', () => {
@@ -129,4 +133,9 @@ test('explains missing probabilities and keeps the pot odds', () => {
 
 test('shows only the status while waiting', () => {
   expect(text(describePanel(table({ heroCards: null }, { inHand: false }), null))).toEqual([['Đang chờ ván mới']]);
+});
+
+test('shows only the status while the flop is dealt or the hand is over', () => {
+  expect(text(describePanel(table({ phase: 'dealing', board: null }), null))).toEqual([['Đang lật bài chung']]);
+  expect(text(describePanel(table({ phase: 'over' }), null))).toEqual([['Đang chờ ván mới']]);
 });
