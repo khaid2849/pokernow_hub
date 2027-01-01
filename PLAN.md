@@ -51,8 +51,10 @@ pokernow_hub/
 ├─ PLAN.md / CLAUDE.md / manifest.json
 ├─ package.json / tsconfig.json / build.mjs
 ├─ scripts/
-│  └─ recon.js           # script khảo sát, dán vào Console
+│  ├─ recon.js           # ghi lại bàn chơi, dán vào Console
+│  └─ replay.mjs         # chạy bản ghi qua code của extension
 ├─ src/
+│  ├─ analyzer.ts        # chạy mô phỏng theo khối, hủy khi bàn đổi
 │  ├─ core/              # thuần TypeScript, KHÔNG đụng DOM hay chrome.*
 │  │  ├─ cards.ts
 │  │  ├─ odds.ts         # pot odds
@@ -199,7 +201,7 @@ Ví dụ trên: `Ah Kh`, flop `2h 7h 9c`, 1 đối thủ.
 ## 6. Các giai đoạn
 
 ### Giai đoạn 0: Khảo sát trang thật (người dùng tự làm)
-Mở một bàn riêng, `F12` → **Console**, dán nội dung `scripts/recon.js` ở từng thời điểm. Chrome chặn dán thì gõ `allow pasting` trước.
+Mở một bàn riêng, `F12` → **Console**, dán nội dung `scripts/recon.js` rồi gõ `reconSave()` ở từng thời điểm. Chrome chặn dán thì gõ `allow pasting` trước.
 
 | Thời điểm | Tên file |
 |---|---|
@@ -230,11 +232,18 @@ Có file 1 và 2 là bắt đầu được Giai đoạn 1.
 | `2-flop-bet.json` | 5c 7c | Ks 6s 9d | 60 | 20 / 0 | cần 25,0% để call 20 |
 
 ### Giai đoạn 2: Khả năng ra bài + khả năng thắng
+**Trạng thái:** code xong, test đạt; chờ người dùng thử trên trang thật.
+
 - `evaluator.ts`, `draws.ts`, `equity.ts` và các phần tương ứng trên panel.
 - **Xong khi:** đạt test 7.2, 7.3 và 7.4; mỗi khối tính không quá 50 ms.
 
 ### Giai đoạn 3: Chơi thử
-- Người dùng chơi khoảng 50 ván, ghi lại lúc panel sai hoặc hiện `—`. Sửa lỗi, thêm fixture đã ẩn tên.
+**Trạng thái:** công cụ ghi và phát lại đã xong; chờ bản ghi từ bàn thật.
+
+- Người dùng dán `scripts/recon.js` vào Console một lần, chơi khoảng 50 ván, `Alt+M` khi panel sai, `reconSave()` để lưu vào `test/fixtures/recon/`.
+- `npm run replay -- <file>` chạy bản ghi qua đúng code của extension và liệt kê chỗ đáng ngờ. Sửa lỗi, lưu trạng thái liên quan thành fixture bằng `--fixture`.
+- Cần có trong bản ghi: fold ở bàn từ 3 người, all-in, trả tiền thắng. Nếu gặp thì thêm run it twice và hiển thị theo BB.
+- `Zehmosu/PokerNow` dùng class `fold` và chữ `All In`, khớp cách đang đọc, nhưng vẫn là [NGUỒN].
 - **Xong khi:** không còn lỗi sai pot, call hoặc bài đã biết.
 
 ---

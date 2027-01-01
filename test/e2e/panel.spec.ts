@@ -87,7 +87,24 @@ test('remembers where the panel was dragged and keeps it on screen', async ({ pa
   await expect(panel(page)).toBeVisible();
   expect(await panel(page).boundingBox()).toMatchObject({ x: moved.x, y: moved.y });
   await page.setViewportSize({ width: 300, height: 90 });
-  const box = (await panel(page).boundingBox())!;
-  expect(box.x + box.width).toBeLessThanOrEqual(300);
-  expect(box.y + box.height).toBeLessThanOrEqual(90);
+  await expect.poll(async () => {
+    const box = (await panel(page).boundingBox())!;
+    return box.x >= 0 && box.y >= 0 && box.x + box.width <= 300 && box.y + box.height <= 90;
+  }).toBe(true);
+});
+
+test('shows probabilities and updates them when a board card comes', async ({ page }) => {
+  await page.goto(COM);
+  await expect(panel(page)).toContainText('vs 1 đối thủ, bài ngẫu nhiên');
+  await expect(panel(page)).toContainText(/Thắng \d+% · Hòa/);
+  // 5c 7c on Ks 6s 9d: the four eights make a straight
+  await expect(panel(page).getByText('Sảnh: 4 lá · 8,5%')).toHaveAttribute('title', '8♣ 8♦ 8♥ 8♠');
+  await page.locator('.table-cards').evaluate(board => {
+    const card = board.querySelector('.card-container')!.cloneNode(true) as Element;
+    card.querySelector('.value')!.textContent = '8';
+    board.append(card);
+  });
+  await expect(panel(page)).toContainText('Sảnh 100,0%');
+  await show(page, 'preflop');
+  await expect(panel(page)).not.toContainText('Lá kế tiếp');
 });

@@ -1,21 +1,29 @@
+import type { Row, Section } from './view';
+
 export interface Position { x: number; y: number }
 
 const STYLE = `
   .panel {
-    position: fixed; z-index: 2147483647; box-sizing: border-box; width: max-content; max-width: 100vw;
-    display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+    position: fixed; z-index: 2147483647; box-sizing: border-box; width: 280px; max-width: 100vw;
+    max-height: 100vh; overflow-y: auto;
+    padding: 8px 10px;
     font: 14px/1.4 system-ui, sans-serif; color: #f2f2f2; background: #1c1f24;
     border: 1px solid #4a505a; border-radius: 6px; cursor: move; user-select: none; touch-action: none;
   }
   .panel[hidden] { display: none; }
+  section + section { margin-top: 6px; padding-top: 6px; border-top: 1px solid #4a505a; }
+  h2 { margin: 0; font: inherit; font-size: 12px; color: #aab1bc; }
+  .lead { font-size: 17px; font-weight: 600; }
+  [title] { cursor: help; }
   button {
+    float: right; margin-left: 8px;
     font: inherit; color: inherit; background: #343a43; border: 0; border-radius: 4px;
     padding: 2px 8px; cursor: pointer;
   }
 `;
 
 export interface Panel {
-  setText(text: string): void;
+  setContent(sections: Section[]): void;
   setHidden(hidden: boolean): void;
 }
 
@@ -28,16 +36,17 @@ export function createPanel(start: Position, on: { hide(): void; move(position: 
   const panel = document.createElement('div');
   panel.className = 'panel';
   panel.hidden = true;
-  const text = document.createElement('span');
+  const content = document.createElement('div');
   const hide = document.createElement('button');
   hide.type = 'button';
   hide.textContent = 'Ẩn';
   hide.title = 'Alt+H để hiện lại';
   hide.addEventListener('click', on.hide);
-  panel.append(text, hide);
+  panel.append(hide, content);
   shadow.append(style, panel);
   document.body.append(host);
 
+  let shown = '';
   let position = start;
   const place = () => {
     const { width, height } = panel.getBoundingClientRect();
@@ -69,9 +78,12 @@ export function createPanel(start: Position, on: { hide(): void; move(position: 
   });
 
   return {
-    setText(value) {
-      if (text.textContent === value) return;
-      text.textContent = value;
+    setContent(sections) {
+      // Rebuilding identical content would close an open tooltip.
+      const key = JSON.stringify(sections);
+      if (key === shown) return;
+      shown = key;
+      content.replaceChildren(...sections.map(renderSection));
       place();
     },
     setHidden(hidden) {
@@ -79,4 +91,19 @@ export function createPanel(start: Position, on: { hide(): void; move(position: 
       if (!hidden) place();
     },
   };
+}
+
+function renderSection({ heading, rows }: Section, index: number): HTMLElement {
+  const section = document.createElement('section');
+  if (heading) section.append(renderRow('h2', heading));
+  section.append(...rows.map(row => renderRow('div', row)));
+  if (index === 0) section.querySelector('div')?.classList.add('lead');
+  return section;
+}
+
+function renderRow(tag: 'h2' | 'div', { text, tooltip }: Row): HTMLElement {
+  const element = document.createElement(tag);
+  element.textContent = text;
+  if (tooltip) element.title = tooltip;
+  return element;
 }

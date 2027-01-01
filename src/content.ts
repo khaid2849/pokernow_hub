@@ -1,6 +1,8 @@
 import { readTable } from './adapter/dom-reader';
+import { type Analysis, createAnalyzer } from './analyzer';
+import type { TableState } from './core/table';
 import { createPanel, type Position } from './ui/panel';
-import { describeTable } from './ui/view';
+import { describePanel, spotOf } from './ui/view';
 
 async function start(): Promise<void> {
   const saved = await chrome.storage.local.get({ hidden: false, position: { x: 12, y: 12 } });
@@ -11,10 +13,21 @@ async function start(): Promise<void> {
     move: position => void chrome.storage.local.set({ position }),
   });
 
+  let table: TableState | null = null;
+  let analysis: Analysis | null = null;
+  const show = () => panel.setContent(describePanel(table, analysis));
+  const analyzer = createAnalyzer(result => {
+    analysis = result;
+    show();
+  });
+
   let scheduled = false;
   const render = () => {
     scheduled = false;
-    if (!hidden) panel.setText(describeTable(readTable(document)));
+    if (hidden) return;
+    table = readTable(document);
+    analyzer.update(spotOf(table));
+    show();
   };
   // Watching the whole document covers a table that appears late or is replaced.
   new MutationObserver(() => {
@@ -27,6 +40,7 @@ async function start(): Promise<void> {
 
   function setHidden(value: boolean): void {
     hidden = value;
+    if (hidden) analyzer.update(null);
     render();
     panel.setHidden(hidden);
     void chrome.storage.local.set({ hidden });

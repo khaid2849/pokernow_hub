@@ -1,12 +1,29 @@
 # PokerNow Odds
 
-Extension Chrome dùng cá nhân, hiện pot odds trực tiếp trên bàn No Limit Texas Hold'em của [PokerNow](https://www.pokernow.com).
+Extension Chrome dùng cá nhân, hiện xác suất bài và pot odds trực tiếp trên bàn No Limit Texas Hold'em của [PokerNow](https://www.pokernow.com).
+
+Ví dụ cầm 5♣ 7♣, bài chung K♠ 6♠ 9♦, một đối thủ vừa cược 20:
 
 ```
+Thắng 30% · Hòa 5%
+vs 1 đối thủ, bài ngẫu nhiên
 Cần 25,0% để call 20 vào pot 60
+
+Khi ra đủ 5 lá
+  Đôi 42,7%
+  Mậu thầu 29,6%
+  Sảnh 17,9%
+  Hai đôi 8,3% · Sám cô 1,4%
+
+Lá kế tiếp giúp lên bài
+  Sảnh: 4 lá · 8,5%
+  Đôi: 15 lá · 31,9%
 ```
 
-Nghĩa là: phải bỏ thêm 20 vào pot 60, nên cần thắng ít nhất 25% số lần thì call mới hòa vốn.
+- **Thắng / Hòa:** mô phỏng 10.000 lượt, coi bài đối thủ là ngẫu nhiên. Người cược hoặc raise thường có bài tốt hơn thế, nên khả năng thắng thực tế thường **thấp hơn**.
+- **Cần 25%:** phải bỏ thêm 20 vào pot 60, nên cần thắng ít nhất 25% số lần thì call mới hòa vốn.
+- **Khi ra đủ 5 lá:** cuối ván có bao nhiêu phần trăm ra từng loại bài. Từ flop trở đi là số chính xác, preflop là mô phỏng.
+- **Lá kế tiếp:** rê chuột vào từng dòng để xem cụ thể những lá nào. Lên loại bài không chắc là thắng.
 
 > Dự án không liên quan tới PokerNow. Đây là trợ giúp trực tiếp trong ván: hãy báo cho cả bàn biết trước khi dùng, và tự đọc [điều khoản của PokerNow](https://network.pokernow.com/service_terms).
 
@@ -15,8 +32,9 @@ Nghĩa là: phải bỏ thêm 20 vào pot 60, nên cần thắng ít nhất 25% 
 | Tính năng | |
 |---|---|
 | Pot odds, tính cả trường hợp stack ngắn và số lẻ | Đã có |
-| Khả năng ra từng loại bài, lá giúp lên bài | Chưa làm |
-| Khả năng thắng trước bài ngẫu nhiên | Chưa làm |
+| Khả năng ra từng loại bài, lá giúp lên bài | Đã có |
+| Khả năng thắng trước bài ngẫu nhiên | Đã có |
+| Chơi thử khoảng 50 ván trên trang thật | Chưa làm |
 
 Đã kiểm tra với HTML lấy từ bàn thật ở preflop và flop. Fold, all-in, run it twice và hiển thị theo BB chưa được đối chiếu với trang thật.
 
@@ -48,6 +66,7 @@ Sau khi cập nhật code, chạy lại `npm run build`, bấm nút tải lại 
 |---|---|
 | `Không có gì để call` | Có thể check |
 | `≈` ở đầu | Hai số pot trên trang không khớp, kết quả chỉ gần đúng |
+| `Không tính xác suất: bài chung bất thường` | Số lá chung không hợp lệ hoặc có lá trùng, ví dụ khi run it twice |
 | `Không đọc được: ...` | Không lấy được phần dữ liệu đó từ trang |
 
 ## Phát triển
@@ -60,8 +79,10 @@ npm run test:e2e                  # build rồi test trên Chromium
 ```
 
 - `src/core`: phần tính toán, không phụ thuộc trình duyệt.
+- `src/analyzer.ts`: chạy mô phỏng theo từng khối để trang không bị khựng.
 - `src/adapter`: đọc trang PokerNow. Trang đổi giao diện thì sửa ở đây.
 - `src/ui`: nội dung và giao diện panel.
-- `scripts/recon.js`: dán vào Console để lưu HTML của bàn khi panel đọc sai. File có tên người chơi, đừng đăng công khai.
+- `scripts/recon.js`: dán vào Console để ghi lại bàn chơi khi cần tìm lỗi. `Alt+M` đánh dấu lúc panel sai, `reconSave()` tải bản ghi về. Tên người chơi được thay bằng "Player N", nhưng bài thì còn, nên đừng đăng công khai.
+- `npm run replay -- <file>`: chạy bản ghi qua code của extension và báo chỗ đáng ngờ.
 
 Kế hoạch chi tiết nằm trong [PLAN.md](PLAN.md).

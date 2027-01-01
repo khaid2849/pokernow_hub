@@ -1,12 +1,13 @@
 {
   "name": "pokernow-odds",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "build": "node build.mjs",
+    "replay": "node scripts/replay.mjs",
     "test:e2e": "npm run build && playwright test"
   },
   "devDependencies": {
