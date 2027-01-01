@@ -64,9 +64,6 @@ const analysis = (hero: string, board: string, opponents = 1): Analysis => {
     outs: b.length === 3 || b.length === 4 ? nextCardOuts(h, b) : null,
   };
 };
-const text = (sections: ReturnType<typeof describePanel>) =>
-  sections.map(s => [...(s.heading ? [`# ${s.heading.text}`] : []), ...s.rows.map(r => r.text)]);
-
 test('the spot holds the cards and the opponents still in the hand', () => {
   const state = table();
   state.players.push(seat({ inHand: false }), seat({ allIn: true, stack: 0 }));
@@ -86,56 +83,70 @@ test.each([
   expect(spotOf(state)).toBeNull();
 });
 
-test('describes the flop like the example in PLAN.md', () => {
-  const a = analysis('Ah Kh', '2h 7h 9c');
-  const sections = describePanel(table({ heroCards: cards('Ah Kh'), board: cards('2h 7h 9c') }), a);
-  expect(text(sections)).toEqual([
-    ['Thắng 70% · Hòa 1%', 'vs 1 đối thủ, bài ngẫu nhiên', 'Cần 25,0% để call 20 vào pot 60'],
-    ['# Khi ra đủ 5 lá', 'Flush 35,0%', 'Pair 33,3%', 'High Card 23,3%', 'Two Pair 7,2% · Three of a Kind 1,2%'],
-    ['# Lá kế tiếp giúp lên bài', 'Flush: 9 lá · 19,1%', 'Pair: 14 lá · 29,8%'],
+test('describes the flop', () => {
+  const view = describePanel(table({ heroCards: cards('Ah Kh'), board: cards('2h 7h 9c') }), analysis('Ah Kh', '2h 7h 9c'));
+  expect(view).toMatchObject({
+    message: null,
+    odds: { needed: '25,0%', detail: 'Call 20 vào pot 60' },
+    win: { chance: 0.7031, win: '70%', tie: '1%', opponents: 1 },
+    madeHand: null,
+  });
+  expect(view.hands!.map(h => [h.name, h.percent])).toEqual([
+    ['Flush', '35,0%'], ['Pair', '33,3%'], ['High Card', '23,3%'], ['Two Pair', '7,2%'], ['Three of a Kind', '1,2%'],
   ]);
-  expect(sections[2]!.rows[0]!.tooltip).toBe('3♥ 4♥ 5♥ 6♥ 8♥ 9♥ 10♥ J♥ Q♥');
-  expect(sections[0]!.rows[0]!.tooltip).toContain('ngẫu nhiên');
+  expect(view.hands![0]!.chance).toBeCloseTo(378 / 1081);
+  expect(view.outs!.map(o => [o.name, o.percent, o.cards.length])).toEqual([['Flush', '19,1%', 9], ['Pair', '29,8%', 14]]);
 });
 
-test('lists the helping cards in the tooltip', () => {
-  const sections = describePanel(table(), analysis('7s 7d', '7h Kc 2d'));
-  expect(sections[2]!.rows.map(r => r.tooltip)).toEqual(['7♣', '2♣ 2♥ 2♠ K♦ K♥ K♠']);
+test('lists the helping cards, with tens written as 10', () => {
+  expect(describePanel(table(), analysis('7s 7d', '7h Kc 2d')).outs![0]!.cards).toEqual([{ rank: '7', suit: 'c' }]);
+  const ranks = describePanel(table(), analysis('Ah Kh', '2h 7h 9c')).outs![0]!.cards.map(c => c.rank);
+  expect(ranks).toEqual(['3', '4', '5', '6', '8', '9', '10', 'J', 'Q']);
 });
 
 test('keeps tiny chances visible before the flop and has no next-card section', () => {
-  const sections = text(describePanel(table({ board: [] }), analysis('As Ah', '')));
-  expect(sections).toHaveLength(2);
-  expect(sections[1]!.at(-1)).toBe('Full House 8,6% · Flush 2,0% · Straight 1,2% · Four of a Kind 0,8% · Straight Flush <0,1%');
+  const view = describePanel(table({ board: [] }), analysis('As Ah', ''));
+  expect(view.hands!.at(-1)).toMatchObject({ name: 'Straight Flush', percent: '<0,1%' });
+  expect(view.outs).toBeNull();
 });
 
 test('shows only the made hand on the river', () => {
-  const sections = text(describePanel(table(), analysis('Ah Kh', '2h 7h 9c 3s Kd')));
-  expect(sections.slice(1)).toEqual([['# Bài của bạn', 'Pair']]);
+  expect(describePanel(table(), analysis('Ah Kh', '2h 7h 9c 3s Kd'))).toMatchObject({ madeHand: 'Pair', hands: null, outs: null });
 });
 
-test('says so when no card improves the hand', () => {
-  const sections = text(describePanel(table(), analysis('As Ks', 'Qs Js Ts')));
-  expect(sections[2]).toEqual(['# Lá kế tiếp giúp lên bài', 'Không có lá nào']);
+test('has an empty list when no card improves the hand', () => {
+  expect(describePanel(table(), analysis('As Ks', 'Qs Js Ts')).outs).toEqual([]);
 });
 
 test('does not round a near certainty to 0% or 100%', () => {
   const a = analysis('Ah Kh', '2h 7h 9c');
   a.tally = { ...a.tally, wins: 9990, ties: 10 };
-  expect(describePanel(table(), a)[0]!.rows[0]!.text).toBe('Thắng >99% · Hòa <1%');
+  expect(describePanel(table(), a).win).toMatchObject({ win: '>99%', tie: '<1%' });
+});
+
+test('describes the pot when there is nothing to call', () => {
+  expect(describePanel(table({ potTotal: 40 }, {}, { bet: 0 }), null).odds).toEqual({ needed: null, detail: 'Không có gì để call, pot 40' });
+});
+
+test('marks approximate odds', () => {
+  expect(describePanel(table({ potTotal: 75 }), null).odds!.needed).toBe('≈ 25,0%');
 });
 
 test('explains missing probabilities and keeps the pot odds', () => {
-  const odds = 'Cần 25,0% để call 20 vào pot 60';
-  expect(text(describePanel(table({ heroCards: null }), null))).toEqual([['Không đọc được bài của bạn', odds]]);
-  expect(text(describePanel(table({ board: null }), null))).toEqual([['Không tính xác suất: bài chung bất thường', odds]]);
+  const odds = { needed: '25,0%', detail: 'Call 20 vào pot 60' };
+  expect(describePanel(table({ heroCards: null }), null)).toMatchObject({ message: 'Không đọc được bài của bạn', odds, win: null });
+  expect(describePanel(table({ board: null }), null)).toMatchObject({ message: 'Không tính xác suất: bài chung bất thường', odds });
 });
 
-test('shows only the status while waiting', () => {
-  expect(text(describePanel(table({ heroCards: null }, { inHand: false }), null))).toEqual([['Đang chờ ván mới']]);
+test('explains missing pot odds and keeps the probabilities', () => {
+  const view = describePanel(table({ potMain: null }), analysis('Ah Kh', '2h 7h 9c'));
+  expect(view).toMatchObject({ message: 'Không đọc được: pot', odds: null, win: { win: '70%' } });
 });
 
-test('shows only the status while the flop is dealt or the hand is over', () => {
-  expect(text(describePanel(table({ phase: 'dealing', board: null }), null))).toEqual([['Đang lật bài chung']]);
-  expect(text(describePanel(table({ phase: 'over' }), null))).toEqual([['Đang chờ ván mới']]);
+test.each([
+  ['Đang chờ ván mới', table({ heroCards: null }, { inHand: false })],
+  ['Đang chờ ván mới', table({ phase: 'over' })],
+  ['Đang lật bài chung', table({ phase: 'dealing', board: null })],
+])('shows only %j while waiting', (message, state) => {
+  expect(describePanel(state, null)).toEqual({ message, odds: null, win: null, madeHand: null, hands: null, outs: null });
 });

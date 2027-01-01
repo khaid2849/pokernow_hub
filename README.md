@@ -1,29 +1,29 @@
 # PokerNow Odds
 
-Extension Chrome dùng cá nhân, hiện xác suất bài và pot odds trực tiếp trên bàn No Limit Texas Hold'em của [PokerNow](https://www.pokernow.com).
+Extension Chrome dùng cá nhân, hiện xác suất bài và pot odds ở thanh bên phải của Chrome khi chơi No Limit Texas Hold'em của [PokerNow](https://www.pokernow.com).
 
 Ví dụ cầm 5♣ 7♣, bài chung K♠ 6♠ 9♦, một đối thủ vừa cược 20:
 
 ```
-Thắng 30% · Hòa 5%
-vs 1 đối thủ, bài ngẫu nhiên
-Cần 25,0% để call 20 vào pot 60
+Khả năng thắng            30%   Hòa 5%
+Cần thắng để hòa vốn      25,0%   Call 20 vào pot 60
 
 Khi ra đủ 5 lá
-  Pair 42,7%
-  High Card 29,6%
-  Straight 17,9%
-  Two Pair 8,3% · Three of a Kind 1,4%
+  Pair              42,7%
+  High Card         29,6%
+  Straight          17,9%
+  Two Pair           8,3%
+  Three of a Kind    1,4%
 
 Lá kế tiếp giúp lên bài
-  Straight: 4 lá · 8,5%
-  Pair: 15 lá · 31,9%
+  Straight   4 lá    8,5%   8♣ 8♦ 8♥ 8♠
+  Pair      15 lá   31,9%   ...
 ```
 
 - **Thắng / Hòa:** mô phỏng 10.000 lượt, coi bài đối thủ là ngẫu nhiên. Người cược hoặc raise thường có bài tốt hơn thế, nên khả năng thắng thực tế thường **thấp hơn**.
 - **Cần 25%:** phải bỏ thêm 20 vào pot 60, nên cần thắng ít nhất 25% số lần thì call mới hòa vốn.
 - **Khi ra đủ 5 lá:** cuối ván có bao nhiêu phần trăm ra từng loại bài. Từ flop trở đi là số chính xác, preflop là mô phỏng.
-- **Lá kế tiếp:** rê chuột vào từng dòng để xem cụ thể những lá nào. Lên loại bài không chắc là thắng.
+- **Lá kế tiếp:** liệt kê cụ thể từng lá. Lên loại bài không chắc là thắng.
 
 > Dự án không liên quan tới PokerNow. Đây là trợ giúp trực tiếp trong ván: hãy báo cho cả bàn biết trước khi dùng, và tự đọc [điều khoản của PokerNow](https://network.pokernow.com/service_terms).
 
@@ -38,7 +38,7 @@ Lá kế tiếp giúp lên bài
 
 Đã kiểm tra với bản ghi 1.000 trạng thái từ bàn thật, gồm fold, all-in và trả tiền thắng. Run it twice và hiển thị theo BB chưa được đối chiếu với trang thật.
 
-Extension không đoán bài hay cách chơi của đối thủ, không tự bấm nút và không gửi dữ liệu ra ngoài. Nó chỉ lưu vị trí và trạng thái ẩn/hiện của panel.
+Extension không đoán bài hay cách chơi của đối thủ, không tự bấm nút và không gửi dữ liệu ra ngoài. Nó không lưu gì và không chèn gì vào trang.
 
 ## Cài đặt
 
@@ -54,18 +54,19 @@ npm run build
 1. Mở `chrome://extensions`, bật **Developer mode**.
 2. Bấm **Load unpacked**, chọn thư mục `dist`.
 3. Vào bàn PokerNow và nhấn `F5`.
+4. Bấm icon **My PokerNow Odds** trên thanh công cụ để mở panel. Nên ghim icon cho dễ bấm.
 
 Sau khi cập nhật code, chạy lại `npm run build`, bấm nút tải lại của extension rồi `F5` trang.
 
 ## Sử dụng
 
-- Kéo panel để di chuyển.
-- `Alt+H` để ẩn hoặc hiện.
+- Bấm icon hoặc `Alt+H` để mở panel. Nếu `Alt+H` không chạy, đặt lại ở `chrome://extensions/shortcuts`.
+- Đóng panel thì extension ngừng đọc trang.
 
 | Panel hiện | Ý nghĩa |
 |---|---|
 | `Không có gì để call` | Có thể check |
-| `≈` ở đầu | Hai số pot trên trang không khớp, kết quả chỉ gần đúng |
+| `≈` trước con số | Hai số pot trên trang không khớp, kết quả chỉ gần đúng |
 | `Không tính xác suất: bài chung bất thường` | Số lá chung không hợp lệ hoặc có lá trùng, ví dụ khi run it twice |
 | `Không đọc được: ...` | Không lấy được phần dữ liệu đó từ trang |
 

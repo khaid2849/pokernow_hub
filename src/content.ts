@@ -1,60 +1,28 @@
 import { readTable } from './adapter/dom-reader';
-import { type Analysis, createAnalyzer } from './analyzer';
-import type { TableState } from './core/table';
-import { createPanel, type Position } from './ui/panel';
-import { describePanel, spotOf } from './ui/view';
 
-async function start(): Promise<void> {
-  const saved = await chrome.storage.local.get({ hidden: false, position: { x: 12, y: 12 } });
-  let hidden = saved.hidden as boolean;
-
-  const panel = createPanel(saved.position as Position, {
-    hide: () => setHidden(true),
-    move: position => void chrome.storage.local.set({ position }),
-  });
-
-  let table: TableState | null = null;
-  let analysis: Analysis | null = null;
-  const show = () => panel.setContent(describePanel(table, analysis));
-  const analyzer = createAnalyzer(result => {
-    analysis = result;
-    show();
-  });
-
-  let scheduled = false;
-  const render = () => {
-    scheduled = false;
-    if (hidden) return;
-    table = readTable(document);
-    analyzer.update(spotOf(table));
-    show();
+// The page is only read while the side panel is connected to this tab.
+chrome.runtime.onConnect.addListener(port => {
+  let frame = 0;
+  let sent = '';
+  const send = () => {
+    frame = 0;
+    const table = readTable(document);
+    const key = JSON.stringify(table);
+    if (key === sent) return;
+    sent = key;
+    port.postMessage(table);
   };
   // Watching the whole document covers a table that appears late or is replaced.
-  new MutationObserver(() => {
-    if (hidden || scheduled) return;
-    scheduled = true;
-    requestAnimationFrame(render);
-  }).observe(document.documentElement, {
+  const observer = new MutationObserver(() => { frame ||= requestAnimationFrame(send); });
+  observer.observe(document.documentElement, {
     subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'],
   });
+  port.onDisconnect.addListener(() => {
+    observer.disconnect();
+    cancelAnimationFrame(frame);
+  });
+  send();
+});
 
-  function setHidden(value: boolean): void {
-    hidden = value;
-    if (hidden) analyzer.update(null);
-    render();
-    panel.setHidden(hidden);
-    void chrome.storage.local.set({ hidden });
-  }
-
-  addEventListener('keydown', event => {
-    if (event.code !== 'KeyH' || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    event.preventDefault();
-    event.stopPropagation();
-    if (!event.repeat) setHidden(!hidden);
-  }, { capture: true });
-
-  render();
-  panel.setHidden(hidden);
-}
-
-void start();
+// Tells an open side panel to connect. Fails when none is open, which is fine.
+chrome.runtime.sendMessage('table-ready').catch(() => {});

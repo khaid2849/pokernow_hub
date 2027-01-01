@@ -7,6 +7,6 @@
 - Viết test trước cho odds, evaluator, draws và equity.
 - Không thêm range, dự đoán hay chỉ số về đối thủ.
 - Không sửa giá trị mong đợi ở mục 7 để test qua. Thấy sai thì dừng lại và hỏi.
-- Không thêm dependency runtime, không thêm quyền vào manifest.
+- Không thêm dependency runtime, không thêm quyền vào manifest ngoài `sidePanel` (đã duyệt).
 - Không gọi mạng. Không tự bấm nút trên bàn.
 - Trước khi báo xong: `npm run typecheck && npm test && npm run build`.

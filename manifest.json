@@ -1,12 +1,36 @@
 {
   "manifest_version": 3,
   "name": "My PokerNow Odds",
-  "version": "0.2.1",
-  "permissions": ["storage"],
+  "version": "0.3.0",
+  "permissions": [
+    "sidePanel"
+  ],
+  "minimum_chrome_version": "120",
+  "action": {
+    "default_title": "Mở My PokerNow Odds"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+H"
+      }
+    }
+  },
   "content_scripts": [
     {
-      "matches": ["https://www.pokernow.com/games/*", "https://www.pokernow.club/games/*"],
-      "js": ["content.js"],
+      "matches": [
+        "https://www.pokernow.com/games/*",
+        "https://www.pokernow.club/games/*"
+      ],
+      "js": [
+        "content.js"
+      ],
       "run_at": "document_idle"
     }
   ]

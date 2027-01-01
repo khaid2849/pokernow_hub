@@ -11,7 +11,7 @@ Chrome extension dùng cá nhân. Làm lần lượt từng giai đoạn, xong m
 
 ## 1. Phạm vi
 
-Một panel trên bàn chơi pokernow, hiển thị theo thời gian thực:
+Một side panel của Chrome bên cạnh bàn chơi pokernow, hiển thị theo thời gian thực:
 1. **Khả năng ra bài**: phần trăm có từng loại bài (đôi, sảnh, thùng...) khi ra đủ 5 lá chung.
 2. **Lá giúp lên bài**: ở lá kế tiếp, những lá nào nâng loại bài, bao nhiêu lá, bao nhiêu phần trăm.
 3. **Khả năng thắng**: phần trăm thắng và hòa với bài trên tay, coi bài đối thủ là **ngẫu nhiên**.
@@ -38,12 +38,12 @@ Chỉ hỗ trợ No Limit Texas Hold'em.
 
 | Vấn đề | Chọn |
 |---|---|
-| Nền tảng | Manifest V3, chỉ content script, không có popup hay service worker |
+| Nền tảng | Manifest V3: side panel, content script, và service worker chỉ để mở panel khi bấm icon |
 | Ngôn ngữ | TypeScript + esbuild |
 | Thư viện runtime | Không có |
 | Dữ liệu | Đọc DOM |
-| Lưu trữ | `chrome.storage.local`, chỉ cho cài đặt: vị trí panel, ẩn/hiện |
-| Quyền | Chỉ `storage` |
+| Lưu trữ | Không lưu gì |
+| Quyền | Chỉ `sidePanel` (người dùng duyệt ngày 01/01/2027) |
 | Test | Vitest cho phần tính toán và đọc DOM, Playwright cho e2e |
 
 ```
@@ -64,8 +64,12 @@ pokernow_hub/
 │  ├─ adapter/           # NƠI DUY NHẤT biết về PokerNow
 │  │  ├─ selectors.ts
 │  │  └─ dom-reader.ts   # DOM → TableState
-│  ├─ ui/panel.ts        # Shadow DOM
-│  └─ content.ts         # nối các phần
+│  ├─ ui/view.ts         # TableState + xác suất → nội dung panel
+│  ├─ ui/panel.ts        # nội dung panel → DOM
+│  ├─ sidepanel.ts       # nối với tab đang mở, chạy tính toán
+│  ├─ background.ts      # bấm icon thì mở panel
+│  └─ content.ts         # đọc bàn, gửi TableState sang panel
+├─ static/               # HTML và CSS của side panel
 ├─ test/{unit,e2e,fixtures}/
 └─ dist/                 # thư mục để "Load unpacked"
 ```
@@ -176,30 +180,20 @@ Chỉ dùng bài của mình và bài chung, không liên quan tới đối th�
 
 ## 5. Giao diện
 
-```
-┌─ Panel (kéo được, nhớ vị trí) ──────┐
-│ Thắng 70% · Hòa 1%                  │
-│ vs 1 đối thủ, bài ngẫu nhiên        │
-│ Cần 25% để call 50 vào pot 150      │
-├─ Khi ra đủ 5 lá ────────────────────┤
-│ Flush 35,0%                         │
-│ Pair 33,3%                          │
-│ High Card 23,3%                     │
-│ Two Pair 7,2% · Three of a Kind 1,2%│
-├─ Lá kế tiếp giúp lên bài ───────────┤
-│ Flush: 9 lá · 19,1%                 │
-│ Pair: 14 lá · 29,8%            [Ẩn] │
-└─────────────────────────────────────┘
-```
-Ví dụ trên: `Ah Kh`, flop `2h 7h 9c`, 1 đối thủ.
+Side panel của Chrome, nằm ngoài trang nên không che nút nào. Từ trên xuống:
 
-- Rê chuột vào một dòng "lá kế tiếp" để xem cụ thể là những lá nào.
-- Loại bài có xác suất 0% thì không hiện.
-- Đặt trong Shadow DOM. Không che hoặc chặn click vào nút của bàn chơi.
-- `Alt+H` ẩn/hiện. Khi ẩn thì ngừng tính.
+1. **Khả năng thắng:** phần trăm lớn, hòa, thanh tỉ lệ, số đối thủ và lời nhắc "bài ngẫu nhiên".
+2. **Cần thắng để hòa vốn:** phần trăm, số chip call và pot.
+3. **Khi ra đủ 5 lá:** mỗi loại bài một dòng có thanh tỉ lệ, cao trước. Loại 0% không hiện. River thì thay bằng **Bài của bạn**.
+4. **Lá kế tiếp giúp lên bài:** số lá, phần trăm và từng lá cụ thể. Chỉ có ở flop và turn.
+
+- Mở bằng icon của extension hoặc `Alt+H`. Đóng panel thì ngừng đọc trang và ngừng tính.
+- Panel theo tab đang mở. Tab không có bàn PokerNow thì hướng dẫn mở bàn hoặc `F5`.
+- Extension không chèn gì vào trang PokerNow.
 - Đã fold hoặc chưa có bài: hiện trạng thái chờ, không giữ số cũ.
 - Không đọc được phần nào thì ghi rõ phần đó.
 - Chèn chữ bằng `textContent`, không dùng `innerHTML`.
+- Thiết kế riêng, không sao chép tên, màu hay văn bản của extension khác.
 
 ---
 
@@ -325,7 +319,7 @@ Lá kế tiếp giúp lên bài:
 | Ah Kh | 2h 7h 9c 3s | thùng 9/46, đôi 16/46 |
 
 ### 7.4 E2E
-Playwright nạp `dist/` vào Chromium, trả HTML fixture cho cả `.com` và `.club`. Kiểm tra: panel hiện, số đúng sau khi đổi lượt và khi ra thêm bài chung, `Alt+H` hoạt động, cài đặt còn sau khi tải lại, không có lỗi console, extension không gửi request nào.
+Playwright nạp `dist/` vào Chromium, trả HTML fixture cho cả `.com` và `.club`. Kiểm tra: panel hiện, số đúng sau khi đổi lượt và khi ra thêm bài chung, panel theo đúng tab đang mở và sau khi tải lại, không có lỗi console, trang không bị chèn gì, extension không gửi request nào.
 
 ---
 
